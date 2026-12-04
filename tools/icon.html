@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Pebble Pop icon renderer</title>
+    <style>
+      body { margin: 0; background: #333; }
+    </style>
+  </head>
+  <body>
+    <!-- Dev tool: open /tools/icon.html?size=512&mask=1 with `npm run dev`; window.iconData holds the PNG. -->
+    <canvas id="c"></canvas>
+    <script type="module">
+      import { drawPebble } from "../src/game/pebble-draw.js";
+      import { SKINS } from "../src/game/skins.js";
+      import { gemSprite } from "../src/game/gems.js";
+
+      const q = new URLSearchParams(location.search);
+      const size = +(q.get("size") || 512);
+      const mask = q.get("mask") === "1";
+      const c = document.getElementById("c");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      const u = size / 100;
+      ctx.scale(u, u);
+      // Maskable icons get a full-bleed background and a smaller subject (safe zone); normal ones a rounded square.
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 100, 100, mask ? 0 : 22);
+      ctx.clip();
+      const sky = ctx.createLinearGradient(0, 0, 0, 100);
+      sky.addColorStop(0, "#3f4fc4");
+      sky.addColorStop(0.6, "#7a5ad8");
+      sky.addColorStop(1, "#c46fc0");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 100, 100);
+      const glow = ctx.createRadialGradient(56, 50, 2, 56, 50, 46);
+      glow.addColorStop(0, "rgba(255,226,170,0.75)");
+      glow.addColorStop(1, "rgba(255,226,170,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, 100, 100);
+      const k = mask ? 0.78 : 1;
+      ctx.translate(50, 50);
+      ctx.scale(k, k);
+      ctx.translate(-50, -50);
+      // the big gem, drawn at full device resolution
+      const gs = 60 * u * k;
+      const g = gemSprite(0, "n", gs);
+      const gw = g.width / u / k;
+      ctx.drawImage(g, 58 - gw / 2, 42 - gw / 2, gw, gw);
+      // small sparkles
+      ctx.fillStyle = "#fff8dc";
+      for (const [x, y, r] of [[86, 16, 3.2], [16, 22, 2.4], [90, 72, 2.2]]) {
+        ctx.beginPath();
+        ctx.moveTo(x, y - r * 2);
+        ctx.quadraticCurveTo(x, y, x + r * 2, y);
+        ctx.quadraticCurveTo(x, y, x, y + r * 2);
+        ctx.quadraticCurveTo(x, y, x - r * 2, y);
+        ctx.quadraticCurveTo(x, y, x, y - r * 2);
+        ctx.fill();
+      }
+      // Pebble peeking from the lower left
+      ctx.save();
+      ctx.translate(34, 93);
+      ctx.scale(0.5, 0.5);
+      ctx.fillStyle = "rgba(20,10,40,0.25)";
+      ctx.beginPath();
+      ctx.ellipse(-2, 1, 40, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawPebble(ctx, SKINS[0], { wings: 1, air: 0.4 }, 0.3);
+      ctx.restore();
+      window.iconData = c.toDataURL("image/png");
+    </script>
+  </body>
+</html>

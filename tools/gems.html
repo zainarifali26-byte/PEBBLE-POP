@@ -1,0 +1,9 @@
+<!doctype html><html><body style="margin:0;background:#1e1838"><canvas id="c" width="900" height="420"></canvas>
+<script type="module">
+import { gemSprite, eggSprite, iceSprite, rockSprite, vineSprite } from "../src/game/gems.js";
+const x = document.getElementById("c").getContext("2d"); const s = 96;
+for (let c = 0; c < 6; c++) ["n", "h", "v", "bomb"].forEach((k, j) => { const sp = gemSprite(c, k, s); x.drawImage(sp, 10 + c * 120 + 12 - (sp.width - s) / 2 + 0, 10 + j * 100 - (sp.width - s) / 2, sp.width * 0.9, sp.width * 0.9); });
+const row = 10; x.drawImage(eggSprite(s), 740, 0); x.drawImage(iceSprite(1, s), 740, 110); x.drawImage(iceSprite(2, s), 800, 110);
+[1, 2, 3].forEach((h, k) => x.drawImage(rockSprite(h, s), 730 + k * 55, 220, 60, 60)); x.drawImage(vineSprite(s), 760, 300);
+document.title = "ready";
+</script></body></html>
