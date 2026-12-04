@@ -2,12 +2,20 @@
 // The bot looks one move ahead with a human-like rule of thumb (plus a little randomness), so the numbers
 // leave room for a person to plan specials and combos.
 import { writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { Board, runAll } from "../src/game/board.js";
 import { buildLevel, LEVELS } from "../src/game/levels.js";
 
 const RUNS = +(process.env.RUNS || 14);
 const q = (arr, p) => { const s = [...arr].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.max(0, Math.floor(p * (s.length - 1))))]; };
 const round = (v, step) => Math.max(step, Math.round(v / step) * step);
+
+// 2 stars: most wins get it. 3 stars: about half of the bot's wins, i.e. a clean win with moves to spare.
+export function starScores(wins, target) {
+  const s2 = round(Math.max(q(wins, 0.25), (target || 0) * 1.15), 500);
+  const s3 = round(Math.max(q(wins, 0.5), s2 * 1.12), 500);
+  return [s2, s3];
+}
 
 function pickMove(b, rnd) {
   const moves = b.findMoves();
@@ -44,7 +52,7 @@ function pickMove(b, rnd) {
   }
   return best;
 }
-function play(level, seed, maxMoves) {
+export function play(level, seed, maxMoves) {
   const lv = { ...level, moves: maxMoves };
   const b = new Board(lv, seed);
   let r = seed * 13 + 7;
@@ -61,6 +69,10 @@ function play(level, seed, maxMoves) {
   return { done, used, score: b.score };
 }
 
+// Full tune only when run directly; tools/stars.mjs imports play() and starScores().
+if (import.meta.url === pathToFileURL(process.argv[1]).href) tuneAll();
+
+function tuneAll() {
 const out = [];
 const t0 = Date.now();
 for (let n = 1; n <= LEVELS; n++) {
@@ -106,10 +118,10 @@ for (let n = 1; n <= LEVELS; n++) {
   const wins = [];
   for (let s = 1; s <= RUNS; s++) { const r = play(lv, s + 500, moves); if (r.done) wins.push(r.score); }
   const base = wins.length ? wins : [target || 1000];
-  const s2 = round(Math.max(q(base, 0.45), (target || 0) * 1.3), 500);
-  const s3 = round(Math.max(q(base, 0.88) * 1.05, s2 * 1.25), 500);
+  const [s2, s3] = starScores(base, target);
   out.push({ moves, target, stars: [target, s2, s3], scale: +scale.toFixed(3), botWin: +(wins.length / RUNS).toFixed(2) });
   process.stdout.write(`${n}:${moves}/${(wins.length / RUNS).toFixed(2)} `);
 }
 writeFileSync(new URL("../src/game/levels-data.js", import.meta.url), `// Written by tools/tune.mjs (bot play-testing). moves, score target, star scores, bot win rate.\nexport const TUNED = ${JSON.stringify(out)};\n`);
 console.log("\ndone in", ((Date.now() - t0) / 1000).toFixed(0), "s");
+}
