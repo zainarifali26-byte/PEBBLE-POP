@@ -41,6 +41,11 @@
       <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7" /></symbol>
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></symbol>
+      <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" /><path d="M11 12l8-8M16 7l2.5 2.5M14 9l2 2" /></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><circle cx="17.5" cy="6" r="2.5" /><circle cx="6.5" cy="12" r="2.5" /><circle cx="17.5" cy="18" r="2.5" /><path d="M8.7 10.8l6.6-3.6M8.7 13.2l6.6 3.6" /></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 19.5s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 6.8a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10-7.5 10z" /></symbol>
+      <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7H10" /></symbol>
+      <symbol id="i-crown" viewBox="0 0 24 24"><path d="M4 17.5 3 8l5 4 4-6 4 6 5-4-1 9.5z" /><path d="M5 20.5h14" /></symbol>
       <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.5a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.7v.5" /><circle cx="12" cy="16.8" r="0.6" fill="currentColor" /></symbol>
     </svg>
 
@@ -54,6 +59,7 @@
           <button class="btn btn--play" id="playBtn" type="button" data-squash><svg class="ico"><use href="#i-play" /></svg>Play</button>
           <button class="btn btn--install" id="installBtn" type="button" hidden><svg class="ico"><use href="#i-download" /></svg>Install the app</button>
           <p class="title__note">100 levels · five lands · plays offline</p>
+          <button class="title__credit" type="button" data-open="#aboutDialog">Made by Zain Ali Arif</button>
         </div>
       </section>
 
@@ -122,7 +128,8 @@
           <p class="big-score" id="winScore">0</p>
           <p class="win__best" id="winBest" hidden>New best score!</p>
           <p class="reward" id="winCoins"><svg class="ico ico--coin"><use href="#i-coin" /></svg><b>+0</b></p>
-          <button class="btn btn--play btn--block" id="winNext" type="button" data-squash><svg class="ico"><use href="#i-play" /></svg>Next level</button>
+          <button class="btn btn--ghost btn--small" id="winShare" type="button"><svg class="ico"><use href="#i-share" /></svg>Share this win</button>
+          <button class="btn btn--play btn--block" id="winNext" type="button" data-squash autofocus><svg class="ico"><use href="#i-play" /></svg>Next level</button>
           <div class="dlg__row">
             <button class="btn btn--block" id="winAgain" type="button"><svg class="ico"><use href="#i-restart" /></svg>Replay</button>
             <button class="btn btn--block" id="winMap" type="button"><svg class="ico"><use href="#i-map" /></svg>Map</button>
@@ -172,6 +179,8 @@
             <label class="switch"><input type="checkbox" data-setting="reduce" /><span>Reduce motion</span></label>
           </div>
           <button class="btn btn--ghost btn--block" type="button" data-open="#helpDialog"><svg class="ico"><use href="#i-help" /></svg>How to play</button>
+          <button class="btn btn--ghost btn--block" id="codeBtn" type="button"><svg class="ico"><use href="#i-key" /></svg><span id="codeBtnText">Creator code</span></button>
+          <button class="btn btn--ghost btn--block" type="button" data-open="#aboutDialog"><svg class="ico"><use href="#i-heart" /></svg>About and more games</button>
           <button class="btn btn--danger btn--block" id="resetBtn" type="button">Reset all progress</button>
           <p class="dlg__fine">Pebble Pop saves on this device only. No account, no ads, no tracking. Made by <a href="https://zainaliarif.com" target="_blank" rel="noopener noreferrer">Zain Ali Arif</a>.</p>
           <button class="icon-btn dlg__x" type="button" data-close aria-label="Close"><svg class="ico"><use href="#i-close" /></svg></button>
@@ -209,6 +218,41 @@
           <p class="dlg__text" id="dailyText">Come back every day. The seventh day is the biggest.</p>
           <ol class="days" id="dailyDays"></ol>
           <button class="btn btn--play btn--block" id="dailyClaim" type="button" data-squash><svg class="ico"><use href="#i-gift" /></svg>Open today's gift</button>
+          <button class="icon-btn dlg__x" type="button" data-close aria-label="Close"><svg class="ico"><use href="#i-close" /></svg></button>
+        </div>
+      </dialog>
+
+      <!-- Creator code -->
+      <dialog class="dlg" id="codeDialog" aria-labelledby="codeTitle">
+        <form class="dlg__card" id="codeForm" method="dialog" novalidate>
+          <span class="code__badge" aria-hidden="true"><svg class="ico"><use href="#i-crown" /></svg></span>
+          <h2 class="dlg__title" id="codeTitle">Creator code</h2>
+          <p class="dlg__text">Have a creator code? It opens every level, gives unlimited boosters, coins and extra moves, and unlocks every dragon look.</p>
+          <label class="sr-only" for="codeInput">Creator code</label>
+          <input class="code__input" id="codeInput" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" placeholder="Enter code" aria-describedby="codeMsg" />
+          <p class="code__msg" id="codeMsg" role="status" aria-live="polite"></p>
+          <button class="btn btn--play btn--block" id="codeGo" type="submit" data-squash><svg class="ico"><use href="#i-key" /></svg>Unlock</button>
+          <button class="icon-btn dlg__x" type="button" data-close aria-label="Close"><svg class="ico"><use href="#i-close" /></svg></button>
+        </form>
+      </dialog>
+
+      <!-- About the developer -->
+      <dialog class="dlg" id="aboutDialog" aria-labelledby="aboutTitle">
+        <div class="dlg__card dlg__card--wide">
+          <canvas class="about__pebble" id="aboutPebble" width="200" height="130" aria-hidden="true"></canvas>
+          <h2 class="dlg__title" id="aboutTitle">Made by Zain Ali Arif</h2>
+          <p class="dlg__text">I design and build games, apps and websites. Pebble Pop is free with no ads. If you enjoy it, any of these helps a lot.</p>
+          <div class="about__actions">
+            <button class="btn btn--play btn--block" id="shareGame" type="button" data-squash><svg class="ico"><use href="#i-share" /></svg>Share Pebble Pop</button>
+            <a class="btn btn--ghost btn--block" href="https://zain-0-5.itch.io/pebble-pop" target="_blank" rel="noopener noreferrer"><svg class="ico"><use href="#i-heart" /></svg>Support on itch.io</a>
+            <a class="btn btn--ghost btn--block" href="https://zainaliarif.com" target="_blank" rel="noopener noreferrer"><svg class="ico"><use href="#i-out" /></svg>Hire me for your project</a>
+          </div>
+          <h3 class="dlg__sub">More games by Zain</h3>
+          <ul class="more-games">
+            <li><a href="https://pebble-run.vercel.app" target="_blank" rel="noopener noreferrer"><b>Pebble Run</b><span>Endless runner with Pebble and fire breath</span><svg class="ico" aria-hidden="true"><use href="#i-out" /></svg></a></li>
+            <li><a href="https://pasa-ludo.vercel.app" target="_blank" rel="noopener noreferrer"><b>PASA</b><span>Ludo and Snakes &amp; Ladders, offline</span><svg class="ico" aria-hidden="true"><use href="#i-out" /></svg></a></li>
+            <li><a href="https://marrow-clock-room.vercel.app" target="_blank" rel="noopener noreferrer"><b>MARROW</b><span>3D escape-room mystery</span><svg class="ico" aria-hidden="true"><use href="#i-out" /></svg></a></li>
+          </ul>
           <button class="icon-btn dlg__x" type="button" data-close aria-label="Close"><svg class="ico"><use href="#i-close" /></svg></button>
         </div>
       </dialog>

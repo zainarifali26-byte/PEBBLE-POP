@@ -14,6 +14,7 @@ export function defaults() {
     daily: { last: "", streak: 0 },
     seenTips: [],
     stats: { played: 0, won: 0 },
+    creator: false,
   };
 }
 

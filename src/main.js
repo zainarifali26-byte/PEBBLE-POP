@@ -10,6 +10,7 @@ import { drawPebble } from "./game/pebble-draw.js";
 import { load, save, reset, today } from "./game/store.js";
 import { anim, squash, reduced, EASE, DUR } from "./motion.js";
 import { TAU, fmt } from "./game/util.js";
+import { checkCreatorCode } from "./game/secret.js";
 
 const $ = (id) => document.getElementById(id);
 const PRICES = { hammer: 90, breath: 120, shuffle: 60 };
@@ -25,6 +26,7 @@ const DAILY = [
   { coins: 250, boost: "hammer", n: 2 },
 ];
 const BOOST_NAME = { hammer: "Hammer", breath: "Dragon breath", shuffle: "Shuffle" };
+const GAME_URL = "https://pebble-pop.vercel.app";
 
 let data = load();
 const sound = new Sound(data.settings);
@@ -35,6 +37,9 @@ let paused = false;
 document.documentElement.classList.toggle("reduce-motion", !!data.settings.reduce);
 const isReduced = () => reduced();
 const persist = () => save(data);
+// creator mode (unlocked with the creator code): every level, unlimited boosters, coins, moves and looks
+const vip = () => !!data.creator;
+const coinText = () => (vip() ? "∞" : fmt(data.coins));
 const buzz = (ms) => data.settings.vibrate && navigator.vibrate?.(ms);
 
 // ---------- screens
@@ -80,8 +85,10 @@ const play = new Play($("gameCanvas"), {
     }
   },
   boosterUsed(kind) {
-    data.boosters[kind] = Math.max(0, (data.boosters[kind] || 0) - 1);
-    persist();
+    if (!vip()) {
+      data.boosters[kind] = Math.max(0, (data.boosters[kind] || 0) - 1);
+      persist();
+    }
     renderBoosters();
   },
   boosterMode(mode) {
@@ -181,8 +188,8 @@ function renderHud(st) {
 function renderBoosters() {
   document.querySelectorAll("[data-count]").forEach((el) => {
     const n = data.boosters[el.dataset.count] || 0;
-    el.textContent = n > 0 ? String(n) : "+";
-    el.classList.toggle("buy", n <= 0);
+    el.textContent = vip() ? "∞" : n > 0 ? String(n) : "+";
+    el.classList.toggle("buy", !vip() && n <= 0);
   });
 }
 
@@ -247,6 +254,7 @@ function showWin(res) {
   const old = data.stars[n - 1] || 0;
   const oldBest = data.best[n - 1] || 0;
   const stars = Math.max(1, res.stars);
+  lastWin = { level: n, stars };
   let coins = old === 0 ? 10 + stars * 15 : 5 + Math.max(0, stars - old) * 15;
   data.stars[n - 1] = Math.max(old, stars);
   data.best[n - 1] = Math.max(oldBest, res.score);
@@ -278,6 +286,7 @@ function showWin(res) {
   winPebble();
 }
 let winRaf = 0;
+let lastWin = { level: 1, stars: 1 };
 function winPebble() {
   const c = $("winPebble");
   const x = c.getContext("2d");
@@ -308,9 +317,10 @@ function showLose() {
     const left = g.type === "score" ? Math.max(0, g.n - b.score) : g.left;
     if (left > 0) ul.append(goalChip(g, left));
   }
-  $("loseCost").textContent = MORE_MOVES;
-  $("loseMore").disabled = data.coins < MORE_MOVES;
-  $("loseText").textContent = data.coins < MORE_MOVES ? "So close! Win levels or open the daily gift to earn coins for extra moves." : "So close! Here is what was left:";
+  const broke = !vip() && data.coins < MORE_MOVES;
+  $("loseCost").textContent = vip() ? "Free" : MORE_MOVES;
+  $("loseMore").disabled = broke;
+  $("loseText").textContent = broke ? "So close! Win levels or open the daily gift to earn coins for extra moves." : "So close! Here is what was left:";
   sound.lose();
   openDialog($("loseDialog"));
 }
@@ -374,7 +384,7 @@ function buildMap() {
       const btn = document.createElement("button");
       btn.type = "button";
       const st = data.stars[n - 1] || 0;
-      const locked = n > data.unlocked;
+      const locked = n > (vip() ? LEVELS : data.unlocked);
       btn.className = `node${locked ? " node--locked" : st ? " node--done" : ""}${n === data.unlocked ? " node--current" : ""}`;
       btn.style.left = `${px}%`;
       btn.style.top = `${py}px`;
@@ -418,7 +428,7 @@ function openMap() {
   const map = $("map");
   if (mapBuilt !== (map.clientWidth || innerWidth) || mapDirty) buildMap();
   mapDirty = false;
-  $("mapCoins").textContent = fmt(data.coins);
+  $("mapCoins").textContent = coinText();
   $("giftDot").hidden = data.daily.last === today();
   const cur = map.querySelector(".node--current") || map.querySelector(`[data-level="${data.unlocked}"]`);
   if (cur) {
@@ -501,6 +511,7 @@ document.addEventListener("click", (e) => {
     if (d.id === "shopDialog") renderShop();
     if (d.id === "dailyDialog") renderDaily();
     if (d.id === "helpDialog") renderHelp();
+    if (d.id === "aboutDialog") aboutPebble();
     openDialog(d);
   }
   const close = e.target.closest("[data-close]");
@@ -551,7 +562,7 @@ function confirmAsk(title, text, yes) {
 
 // ---------- shop
 function renderShop() {
-  $("shopCoins").textContent = fmt(data.coins);
+  $("shopCoins").textContent = coinText();
   const row = $("shopBoosters");
   row.replaceChildren();
   for (const kind of ["hammer", "breath", "shuffle"]) {
@@ -568,7 +579,7 @@ function renderShop() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "skin";
-    const owned = data.owned.includes(s.id);
+    const owned = vip() || data.owned.includes(s.id);
     b.setAttribute("aria-pressed", String(data.skin === s.id));
     const c = document.createElement("canvas");
     c.width = 180;
@@ -603,13 +614,14 @@ function renderShop() {
         toast(`${s.name} unlocked!`);
         renderShop();
         mapDirty = true;
-        $("mapCoins").textContent = fmt(data.coins);
+        $("mapCoins").textContent = coinText();
       });
     });
     grid.append(b);
   });
 }
 function buyBooster(kind, after) {
+  if (vip()) return toast("Boosters are unlimited in creator mode");
   if (data.coins < PRICES[kind]) return toast(`You need ${PRICES[kind] - data.coins} more coins`);
   confirmAsk(`Buy ${BOOST_NAME[kind]}?`, `One ${BOOST_NAME[kind].toLowerCase()} costs ${PRICES[kind]} coins. You have ${fmt(data.coins)}.`, () => {
     data.coins -= PRICES[kind];
@@ -618,7 +630,7 @@ function buyBooster(kind, after) {
     sound.coin();
     toast(`+1 ${BOOST_NAME[kind]}`);
     renderBoosters();
-    $("mapCoins").textContent = fmt(data.coins);
+    $("mapCoins").textContent = coinText();
     after?.();
   });
 }
@@ -664,7 +676,7 @@ $("dailyClaim").addEventListener("click", () => {
   toast(`You got ${rewardText(r)}!`);
   renderDaily();
   $("giftDot").hidden = true;
-  $("mapCoins").textContent = fmt(data.coins);
+  $("mapCoins").textContent = coinText();
 });
 
 // ---------- how to play
@@ -727,9 +739,11 @@ $("winMap").addEventListener("click", () => {
   show("map");
 });
 $("loseMore").addEventListener("click", () => {
-  if (data.coins < MORE_MOVES) return;
-  data.coins -= MORE_MOVES;
-  persist();
+  if (!vip()) {
+    if (data.coins < MORE_MOVES) return;
+    data.coins -= MORE_MOVES;
+    persist();
+  }
   sound.coin();
   closeAll();
   play.addMoves(5);
@@ -755,7 +769,7 @@ document.querySelectorAll("[data-boost]").forEach((btn) =>
   btn.addEventListener("click", () => {
     const kind = btn.dataset.boost;
     sound.unlock();
-    if ((data.boosters[kind] || 0) <= 0) return buyBooster(kind);
+    if (!vip() && (data.boosters[kind] || 0) <= 0) return buyBooster(kind);
     if (!play.booster(kind)) toast("Wait for the gems to settle");
     else sound.click();
   }),
@@ -765,11 +779,131 @@ $("resetBtn").addEventListener("click", () =>
     data = reset();
     persist();
     mapDirty = true;
+    renderCodeBtn();
+    renderBoosters();
     closeAll();
     toast("Progress reset");
     show("map");
   }),
 );
+// ---------- creator code
+let codeFails = 0;
+let codeWaitUntil = 0;
+function shake(el) {
+  anim(el, [{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-4px)" }, { transform: "none" }], { duration: 260, easing: EASE.out });
+}
+function renderCodeBtn() {
+  $("codeBtnText").textContent = vip() ? "Creator mode is on: turn off" : "Creator code";
+  $("coinChip").classList.toggle("chip--vip", vip());
+}
+function refreshAfterCreator() {
+  persist();
+  mapDirty = true;
+  renderCodeBtn();
+  renderBoosters();
+  if (screen === "map") openMap();
+}
+$("codeBtn").addEventListener("click", () => {
+  sound.click();
+  if (vip()) {
+    return confirmAsk("Turn off creator mode?", "Levels, boosters, coins and looks go back to what you earned yourself. The code turns it on again any time.", () => {
+      data.creator = false;
+      refreshAfterCreator();
+      closeAll();
+      toast("Creator mode is off");
+    });
+  }
+  $("codeInput").value = "";
+  $("codeMsg").textContent = "";
+  $("codeMsg").classList.remove("bad");
+  openDialog($("codeDialog"));
+  $("codeInput").focus();
+});
+$("codeForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("codeMsg"), input = $("codeInput"), go = $("codeGo");
+  const fail = (text) => {
+    msg.textContent = text;
+    msg.classList.add("bad");
+    sound.deny();
+    shake(input);
+    input.focus();
+  };
+  const wait = Math.ceil((codeWaitUntil - Date.now()) / 1000);
+  if (wait > 0) return fail(`Too many tries. Wait ${wait} seconds.`);
+  if (!input.value.trim()) return fail("Type the code first.");
+  msg.classList.remove("bad");
+  msg.textContent = "Checking…";
+  go.disabled = true;
+  let ok = false;
+  try {
+    ok = await checkCreatorCode(input.value);
+  } catch {
+    go.disabled = false;
+    return fail("This browser cannot check codes here. Open the game at pebble-pop.vercel.app.");
+  }
+  go.disabled = false;
+  if (!ok) {
+    codeFails++;
+    if (codeFails >= 5) {
+      codeFails = 0;
+      codeWaitUntil = Date.now() + 30000;
+    }
+    input.select();
+    return fail("That code is not right.");
+  }
+  codeFails = 0;
+  data.creator = true;
+  refreshAfterCreator();
+  closeAll();
+  sound.win();
+  buzz(30);
+  toast("Creator mode on. All unlocked!");
+});
+renderCodeBtn();
+
+// ---------- sharing and the developer card
+async function shareText(text) {
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "Pebble Pop", text, url: GAME_URL });
+      return;
+    }
+  } catch (err) {
+    if (err?.name === "AbortError") return;
+  }
+  try {
+    await navigator.clipboard.writeText(`${text} ${GAME_URL}`);
+    toast("Link copied. Paste it anywhere to share");
+  } catch {
+    toast(`Share this link: ${GAME_URL}`);
+  }
+}
+$("shareGame").addEventListener("click", () => shareText("Swap shining gems with Pebble the dragon. Free, no ads, and it plays offline."));
+$("winShare").addEventListener("click", () => shareText(`I just cleared level ${lastWin.level} of Pebble Pop with ${lastWin.stars} ${lastWin.stars === 1 ? "star" : "stars"}!`));
+let aboutRaf = 0;
+function aboutPebble() {
+  const c = $("aboutPebble"), x = c.getContext("2d");
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  c.width = 200 * dpr;
+  c.height = 130 * dpr;
+  cancelAnimationFrame(aboutRaf);
+  const t0 = performance.now();
+  const step = (now) => {
+    const t = (now - t0) / 1000;
+    const j = isReduced() ? 0 : Math.abs(Math.sin(t * 2.2)) * 0.6;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.clearRect(0, 0, 200, 130);
+    x.save();
+    x.translate(92, 122 - j * 10);
+    x.scale(2.1, 2.1);
+    drawPebble(x, skinById(data.skin), { air: j, wings: j > 0.1 ? 1 : 0, blink: t % 3.2 < 0.12 ? 1 : 0 }, t);
+    x.restore();
+    if ($("aboutDialog").open && !isReduced()) aboutRaf = requestAnimationFrame(step);
+  };
+  aboutRaf = requestAnimationFrame(step);
+}
+
 document.querySelectorAll("[data-squash]").forEach(squash);
 
 addEventListener("keydown", (e) => {
