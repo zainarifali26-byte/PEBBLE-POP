@@ -229,7 +229,8 @@
           <h2 class="dlg__title" id="codeTitle">Creator code</h2>
           <p class="dlg__text">Have a creator code? It opens every level, gives unlimited boosters, coins and extra moves, and unlocks every dragon look.</p>
           <label class="sr-only" for="codeInput">Creator code</label>
-          <input class="code__input" id="codeInput" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" placeholder="Enter code" aria-describedby="codeMsg" />
+          <input class="code__input" id="codeInput" type="password" inputmode="numeric" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="32" placeholder="Enter code" aria-describedby="codeMsg" />
+          <label class="code__show"><input type="checkbox" id="codeShow" /> Show code</label>
           <p class="code__msg" id="codeMsg" role="status" aria-live="polite"></p>
           <button class="btn btn--play btn--block" id="codeGo" type="submit" data-squash><svg class="ico"><use href="#i-key" /></svg>Unlock</button>
           <button class="icon-btn dlg__x" type="button" data-close aria-label="Close"><svg class="ico"><use href="#i-close" /></svg></button>

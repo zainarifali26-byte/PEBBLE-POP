@@ -817,10 +817,15 @@ $("codeBtn").addEventListener("click", () => {
     });
   }
   $("codeInput").value = "";
+  $("codeInput").type = "password";
+  $("codeShow").checked = false;
   $("codeMsg").textContent = "";
   $("codeMsg").classList.remove("bad");
   openDialog($("codeDialog"));
   $("codeInput").focus();
+});
+$("codeShow").addEventListener("change", (e) => {
+  $("codeInput").type = e.target.checked ? "text" : "password";
 });
 $("codeForm").addEventListener("submit", async (e) => {
   e.preventDefault();
