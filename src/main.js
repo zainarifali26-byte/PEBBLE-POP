@@ -326,7 +326,7 @@ function showLose() {
 }
 
 // ---------- world map
-const STEP = 96;
+const STEP = 116;
 let mapBuilt = 0;
 function nodePos(k, ch) {
   return { x: 50 + Math.sin(k * 0.78 + ch * 1.3) * 28, y: k };
@@ -410,13 +410,15 @@ function buildMap() {
       }
       land.append(btn);
       if (n === data.unlocked) {
+        // Pebble sits on top of the current level, facing the next one
         const pc = document.createElement("canvas");
         pc.className = "map__pebble";
-        pc.style.left = `${px > 50 ? px - 17 : px + 17}%`;
-        pc.style.top = `${py + 20}px`;
-        pc.width = 192;
-        pc.height = 160;
-        pc.dataset.flip = px > 50 ? "1" : "0";
+        pc.style.left = `${px}%`;
+        pc.style.top = `${py - 29}px`;
+        pc.width = 176;
+        pc.height = 126;
+        const nx = k < 19 ? pts[k + 1][0] : nodePos(0, ch + 1).x;
+        pc.dataset.flip = nx < px ? "1" : "0";
         land.append(pc);
       }
     }
@@ -444,9 +446,10 @@ function drawMapPebble(t) {
   x.setTransform(1, 0, 0, 1, 0, 0);
   x.clearRect(0, 0, pc.width, pc.height);
   const j = isReduced() ? 0 : Math.abs(Math.sin(t * 3)) * 0.5;
-  x.translate(96, 150 - j * 16);
+  // The drawing reaches about 56 units behind, 40 ahead and 72 up from its feet, so it never touches the edges
+  x.translate(88, 120 - j * 16);
   if (pc.dataset.flip === "1") x.scale(-1, 1);
-  x.scale(2.3, 2.3);
+  x.scale(1.5, 1.5);
   drawPebble(x, skinById(data.skin), { air: j, wings: j > 0.1 ? 1 : 0, blink: t % 3.4 < 0.12 ? 1 : 0 }, t);
 }
 

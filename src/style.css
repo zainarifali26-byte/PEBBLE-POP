@@ -512,8 +512,8 @@ a.btn {
 .map__pebble {
   position: absolute;
   z-index: 3;
-  width: 96px;
-  height: 80px;
+  width: 88px;
+  height: 63px;
   translate: -50% -100%;
   pointer-events: none;
 }

@@ -102,7 +102,9 @@ export class Play {
     const nc = night ? 0 : w < 600 ? 3 : 5;
     const cs = Math.min(1, 0.45 + w / 1400);
     this.clouds = Array.from({ length: nc }, (_, k) => ({ x: ((k + rand(0, 0.6)) / nc) * (w + 200) - 200, y: rand(0.03, 0.26) * h, s: rand(0.6, 1.1) * cs, v: rand(4, 10), img: cloudSprite(Math.round(220 * sd), "rgba(255,255,255,0.92)"), k }));
-    this.pebbleAt = { x: this.ox + this.cell * 0.95, y: this.oy + 2, s: (this.cell * 1.25) / 50 };
+    // Pebble's drawing reaches 56 units behind and 72 up (plus a 14px cheer hop): keep all of it on screen
+    const ps = Math.max(0.3, Math.min((this.cell * 1.25) / 50, (this.oy - 18) / 74));
+    this.pebbleAt = { x: Math.max(this.ox + this.cell * 0.95, 56 * ps + 6), y: this.oy + 2, s: ps };
   }
   // The board panel: one rounded glassy shape behind all playable cells, with a soft checker.
   paintBackdrop() {
