@@ -1,4 +1,5 @@
 // Progress is saved on this device only (localStorage). No account, nothing sent anywhere.
+import { storage } from "../crazy.js";
 const KEY = "pebblepop.v1";
 
 export function defaults() {
@@ -21,7 +22,7 @@ export function defaults() {
 export function load() {
   const d = defaults();
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) || "null");
+    const raw = JSON.parse(storage.getItem(KEY) || "null");
     if (!raw || typeof raw !== "object") return d;
     return {
       ...d,
@@ -38,7 +39,7 @@ export function load() {
 
 export function save(data) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(data));
+    storage.setItem(KEY, JSON.stringify(data));
   } catch {
     /* private mode or full storage: the game still plays, it just cannot remember */
   }
@@ -46,7 +47,7 @@ export function save(data) {
 
 export function reset() {
   try {
-    localStorage.removeItem(KEY);
+    storage.removeItem(KEY);
   } catch {
     /* nothing to clear */
   }
