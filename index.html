@@ -57,7 +57,7 @@
           <h1 class="logo" id="gameTitle"><span class="logo__a">Pebble</span><span class="logo__b">Pop</span></h1>
           <p class="tagline">A dragon gem puzzle adventure</p>
           <button class="btn btn--play" id="playBtn" type="button" data-squash><svg class="ico"><use href="#i-play" /></svg>Play</button>
-          <button class="btn btn--install" id="installBtn" type="button" hidden><svg class="ico"><use href="#i-download" /></svg>Install the app</button>
+          <button class="btn btn--install" id="installBtn" type="button" hidden data-web-only><svg class="ico"><use href="#i-download" /></svg>Install the app</button>
           <p class="title__note">100 levels · five lands · plays offline</p>
           <button class="title__credit" type="button" data-open="#aboutDialog">Made by Zain Ali Arif</button>
         </div>
@@ -128,7 +128,7 @@
           <p class="big-score" id="winScore">0</p>
           <p class="win__best" id="winBest" hidden>New best score!</p>
           <p class="reward" id="winCoins"><svg class="ico ico--coin"><use href="#i-coin" /></svg><b>+0</b></p>
-          <button class="btn btn--ghost btn--small" id="winShare" type="button"><svg class="ico"><use href="#i-share" /></svg>Share this win</button>
+          <button class="btn btn--ghost btn--small" id="winShare" type="button" data-web-only><svg class="ico"><use href="#i-share" /></svg>Share this win</button>
           <button class="btn btn--play btn--block" id="winNext" type="button" data-squash autofocus><svg class="ico"><use href="#i-play" /></svg>Next level</button>
           <div class="dlg__row">
             <button class="btn btn--block" id="winAgain" type="button"><svg class="ico"><use href="#i-restart" /></svg>Replay</button>
@@ -144,6 +144,7 @@
           <p class="dlg__text" id="loseText">So close! Here is what was left:</p>
           <ul class="goal-list" id="loseGoals"></ul>
           <button class="btn btn--play btn--block" id="loseMore" type="button" data-squash><svg class="ico"><use href="#i-plus" /></svg>+5 moves <span class="cost"><svg class="ico ico--coin"><use href="#i-coin" /></svg><b id="loseCost">100</b></span></button>
+          <button class="btn btn--block" id="loseAd" type="button" hidden><svg class="ico"><use href="#i-play" /></svg>Watch an ad: +5 moves</button>
           <div class="dlg__row">
             <button class="btn btn--block" id="loseAgain" type="button"><svg class="ico"><use href="#i-restart" /></svg>Try again</button>
             <button class="btn btn--block" id="loseMap" type="button"><svg class="ico"><use href="#i-map" /></svg>Map</button>
@@ -182,7 +183,8 @@
           <button class="btn btn--ghost btn--block" id="codeBtn" type="button"><svg class="ico"><use href="#i-key" /></svg><span id="codeBtnText">Creator code</span></button>
           <button class="btn btn--ghost btn--block" type="button" data-open="#aboutDialog"><svg class="ico"><use href="#i-heart" /></svg>About and more games</button>
           <button class="btn btn--danger btn--block" id="resetBtn" type="button">Reset all progress</button>
-          <p class="dlg__fine">Pebble Pop saves on this device only. No account, no ads, no tracking. Made by <a href="https://zainaliarif.com" target="_blank" rel="noopener noreferrer">Zain Ali Arif</a>.</p>
+          <p class="dlg__fine" data-web-only>Pebble Pop saves on this device only. No account, no ads, no tracking. Made by <a href="https://zainaliarif.com" target="_blank" rel="noopener noreferrer">Zain Ali Arif</a>.</p>
+          <p class="dlg__fine" data-crazy-only hidden>Pebble Pop saves your progress on this device. Made by Zain Ali Arif.</p>
           <button class="icon-btn dlg__x" type="button" data-close aria-label="Close"><svg class="ico"><use href="#i-close" /></svg></button>
         </div>
       </dialog>
@@ -242,14 +244,15 @@
         <div class="dlg__card dlg__card--wide">
           <canvas class="about__pebble" id="aboutPebble" width="200" height="130" aria-hidden="true"></canvas>
           <h2 class="dlg__title" id="aboutTitle">Made by Zain Ali Arif</h2>
-          <p class="dlg__text">I design and build games, apps and websites. Pebble Pop is free with no ads. If you enjoy it, any of these helps a lot.</p>
-          <div class="about__actions">
+          <p class="dlg__text" data-web-only>I design and build games, apps and websites. Pebble Pop is free with no ads. If you enjoy it, any of these helps a lot.</p>
+          <p class="dlg__text" data-crazy-only hidden>I design and build games. Thanks for playing Pebble Pop!</p>
+          <div class="about__actions" data-web-only>
             <button class="btn btn--play btn--block" id="shareGame" type="button" data-squash><svg class="ico"><use href="#i-share" /></svg>Share Pebble Pop</button>
             <a class="btn btn--ghost btn--block" href="https://zain-0-5.itch.io/pebble-pop" target="_blank" rel="noopener noreferrer"><svg class="ico"><use href="#i-heart" /></svg>Support on itch.io</a>
             <a class="btn btn--ghost btn--block" href="https://zainaliarif.com" target="_blank" rel="noopener noreferrer"><svg class="ico"><use href="#i-out" /></svg>Hire me for your project</a>
           </div>
-          <h3 class="dlg__sub">More games by Zain</h3>
-          <ul class="more-games">
+          <h3 class="dlg__sub" data-web-only>More games by Zain</h3>
+          <ul class="more-games" data-web-only>
             <li><a href="https://pebble-run.vercel.app" target="_blank" rel="noopener noreferrer"><b>Pebble Run</b><span>Endless runner with Pebble and fire breath</span><svg class="ico" aria-hidden="true"><use href="#i-out" /></svg></a></li>
             <li><a href="https://pasa-ludo.vercel.app" target="_blank" rel="noopener noreferrer"><b>PASA</b><span>Ludo and Snakes &amp; Ladders, offline</span><svg class="ico" aria-hidden="true"><use href="#i-out" /></svg></a></li>
             <li><a href="https://marrow-clock-room.vercel.app" target="_blank" rel="noopener noreferrer"><b>MARROW</b><span>3D escape-room mystery</span><svg class="ico" aria-hidden="true"><use href="#i-out" /></svg></a></li>

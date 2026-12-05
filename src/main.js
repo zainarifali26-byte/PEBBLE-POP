@@ -11,6 +11,7 @@ import { load, save, reset, today } from "./game/store.js";
 import { anim, squash, reduced, EASE, DUR } from "./motion.js";
 import { TAU, fmt } from "./game/util.js";
 import { checkCreatorCode } from "./game/secret.js";
+import { crazyInit, crazyLoaded, crazyPlaying, crazyHappy, crazyBreakAd, crazyRewardAd, crazyReady, crazyStripWeb } from "./crazy.js";
 
 const $ = (id) => document.getElementById(id);
 const PRICES = { hammer: 90, breath: 120, shuffle: 60 };
@@ -33,6 +34,8 @@ const sound = new Sound(data.settings);
 let screen = "title";
 let current = 1; // level being played
 let paused = false;
+let rewardUsed = false; // a rewarded ad was watched in this level: skip the break ad after it
+let adBusy = false;
 
 document.documentElement.classList.toggle("reduce-motion", !!data.settings.reduce);
 const isReduced = () => reduced();
@@ -45,6 +48,7 @@ const buzz = (ms) => data.settings.vibrate && navigator.vibrate?.(ms);
 // ---------- screens
 function show(name) {
   screen = name;
+  if (name !== "game") crazyPlaying(false);
   for (const [id, n] of [["titleScreen", "title"], ["mapScreen", "map"], ["gameScreen", "game"]]) $(id).hidden = n !== name;
   if (name === "map") openMap();
   if (name === "title") startTitle();
@@ -234,6 +238,8 @@ function startLevel(n) {
   play.board = null;
   requestAnimationFrame(() => {
     play.start(lv, (Date.now() ^ (n * 2654435761)) >>> 0);
+    rewardUsed = false;
+    crazyPlaying(true);
     buildHudGoals(lv);
     play.resize(); // the goal chips change the HUD height
     play.pushHud();
@@ -246,6 +252,7 @@ function startLevel(n) {
   sound.startMusic();
 }
 function onLevelEnd(res) {
+  crazyPlaying(false);
   if (res.win) return showWin(res);
   showLose();
 }
@@ -272,6 +279,7 @@ function showWin(res) {
   box.setAttribute("aria-label", `${stars} of 3 stars`);
   sound.win();
   openDialog($("winDialog"));
+  if (n % 20 === 0) crazyHappy(); // a land is complete
   // stars land one by one, each with a pop and a chime
   [...box.children].forEach((el, k) => {
     if (k >= stars) return;
@@ -320,6 +328,7 @@ function showLose() {
   const broke = !vip() && data.coins < MORE_MOVES;
   $("loseCost").textContent = vip() ? "Free" : MORE_MOVES;
   $("loseMore").disabled = broke;
+  $("loseAd").hidden = !crazyReady() || rewardUsed;
   $("loseText").textContent = broke ? "So close! Win levels or open the daily gift to earn coins for extra moves." : "So close! Here is what was left:";
   sound.lose();
   openDialog($("loseDialog"));
@@ -529,7 +538,10 @@ document.querySelectorAll("dialog").forEach((d) => {
     if (["winDialog", "loseDialog"].includes(d.id)) e.preventDefault();
   });
   d.addEventListener("close", () => {
-    if (d.id === "pauseDialog") paused = false;
+    if (d.id === "pauseDialog") {
+      paused = false;
+      if (screen === "game" && play.state === "play") crazyPlaying(true);
+    }
   });
 });
 document.addEventListener("change", (e) => {
@@ -726,16 +738,26 @@ $("playBtn").addEventListener("click", () => {
 });
 $("mapHome").addEventListener("click", () => show("title"));
 $("startGo").addEventListener("click", () => startLevel(current));
-$("winNext").addEventListener("click", () => {
-  closeAll();
-  mapDirty = true;
-  if (current < LEVELS) openStartAfterMap(current + 1);
-});
+// On CrazyGames, a break ad may play between levels (the platform decides how often).
+async function afterBreak(fn) {
+  if (adBusy) return;
+  adBusy = true;
+  if (!rewardUsed) await crazyBreakAd();
+  adBusy = false;
+  fn();
+}
+$("winNext").addEventListener("click", () =>
+  afterBreak(() => {
+    closeAll();
+    mapDirty = true;
+    if (current < LEVELS) openStartAfterMap(current + 1);
+  }),
+);
 function openStartAfterMap(n) {
   show("map");
   setTimeout(() => openStart(n), 250);
 }
-$("winAgain").addEventListener("click", () => startLevel(current));
+$("winAgain").addEventListener("click", () => afterBreak(() => startLevel(current)));
 $("winMap").addEventListener("click", () => {
   closeAll();
   mapDirty = true;
@@ -750,8 +772,27 @@ $("loseMore").addEventListener("click", () => {
   sound.coin();
   closeAll();
   play.addMoves(5);
+  crazyPlaying(true);
 });
-$("loseAgain").addEventListener("click", () => startLevel(current));
+$("loseAd").addEventListener("click", async () => {
+  if (adBusy) return;
+  adBusy = true;
+  const btn = $("loseAd");
+  btn.disabled = true;
+  const ok = await crazyRewardAd();
+  adBusy = false;
+  btn.disabled = false;
+  if (!ok) {
+    btn.hidden = true;
+    return toast("No ad is available right now.");
+  }
+  rewardUsed = true;
+  sound.coin();
+  closeAll();
+  play.addMoves(5);
+  crazyPlaying(true);
+});
+$("loseAgain").addEventListener("click", () => afterBreak(() => startLevel(current)));
 $("loseMap").addEventListener("click", () => {
   closeAll();
   mapDirty = true;
@@ -760,6 +801,7 @@ $("loseMap").addEventListener("click", () => {
 $("pauseBtn").addEventListener("click", () => {
   sound.click();
   paused = true;
+  crazyPlaying(false);
   openDialog($("pauseDialog"));
 });
 $("pauseRestart").addEventListener("click", () => startLevel(current));
@@ -957,7 +999,7 @@ $("installBtn").addEventListener("click", async () => {
   installEvt = null;
   $("installBtn").hidden = true;
 });
-if ("serviceWorker" in navigator && import.meta.env.PROD && import.meta.env.MODE !== "itch") {
+if ("serviceWorker" in navigator && import.meta.env.MODE === "production") {
   addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
 
@@ -972,8 +1014,11 @@ function loop(now) {
   else if (screen === "game" && !paused) play.frame(dt);
   requestAnimationFrame(loop);
 }
+crazyStripWeb();
+const crazyStart = crazyInit((on) => sound.setHush(on));
 document.fonts.load('700 40px "Fredoka"').finally(() => {
   show("title");
   requestAnimationFrame(loop);
+  crazyStart.then(crazyLoaded);
 });
 if (import.meta.env.DEV) window.__pp = { play, get data() { return data; }, startLevel, openStart, show };
